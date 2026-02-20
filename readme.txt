@@ -4,7 +4,7 @@ Tags: chatbot, ai, openai, woocommerce, nlp
 Requires at least: 5.0
 Tested up to: 6.9
 Requires PHP: 7.4.3
-Stable tag: 1.0.0
+Stable tag: 2.0.0
 License: MIT
 License URI: https://opensource.org/licenses/MIT
 Text Domain: hey-trisha
@@ -136,6 +136,10 @@ The AI will provide a helpful response and suggest what kinds of questions you c
 
 == Changelog ==
 
+= 2.0.0 - 2026-02-19 =
+* Version 2.0.0 release
+* Bug fixes and improvements
+
 = 1.0.0 - 2025-12-17 =
 * Initial release
 * Natural language processing with OpenAI GPT
@@ -148,6 +152,9 @@ The AI will provide a helpful response and suggest what kinds of questions you c
 * Conversational response formatting
 
 == Upgrade Notice ==
+
+= 2.0.0 =
+Version 2.0.0 with bug fixes and improvements.
 
 = 1.0.0 =
 Initial release of Hey Trisha chatbot plugin.

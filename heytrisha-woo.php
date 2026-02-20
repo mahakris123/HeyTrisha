@@ -3,7 +3,7 @@
  * Plugin Name: Hey Trisha
  * Plugin URI: https://heytrisha.com
  * Description: AI-powered chatbot using OpenAI GPT for WordPress and WooCommerce. Natural language queries, product management, and intelligent responses.
- * Version: 1.0.0
+ * Version: 2.0.0
  * Author: Manikandan Chandran
  * Author URI: https://manikandanchandran.com/
  * License: MIT
@@ -145,7 +145,7 @@ function heytrisha_enqueue_chatbot() {
     // ✅ Load Chatbot JavaScript (React dependencies removed - using vanilla JS)
     $chatbot_js = HEYTRISHA_PLUGIN_DIR . 'assets/js/chatbot.js';
     if (file_exists($chatbot_js)) {
-        wp_enqueue_script('heytrisha-chatbot-js', HEYTRISHA_PLUGIN_URL . 'assets/js/chatbot.js', ['jquery'], HEYTRISHA_VERSION, true);
+        wp_enqueue_script('heytrisha-chatbot-js', HEYTRISHA_PLUGIN_URL . 'assets/js/chatbot.js', ['jquery', 'react', 'react-dom'], HEYTRISHA_VERSION, true);
         
         // ✅ Pass configuration to JavaScript (only if script was enqueued)
         $api_url = heytrisha_get_api_url();
@@ -965,90 +965,8 @@ function heytrisha_render_terms_page() {
         'settingsUrl' => admin_url('admin.php?page=heytrisha-chatbot-settings')
     ]);
     
-    // Add inline script using WordPress 5.7+ wp_add_inline_script()
-    // Use footer: true to ensure jQuery is loaded first
-    $inline_script = "
-    (function($) {
-        'use strict';
-        $(document).ready(function() {
-            var $checkbox = $('#heytrisha-accept-terms-checkbox');
-            var $activateBtn = $('#heytrisha-terms-activate-btn');
-            
-            // Check if elements exist
-            if ($checkbox.length === 0 || $activateBtn.length === 0) {
-                console.error('Hey Trisha: Terms checkbox or button not found');
-                return;
-            }
-            
-            // Initial state: button should be disabled if checkbox is unchecked
-            $activateBtn.prop('disabled', !$checkbox.is(':checked'));
-            
-            // Enable/disable button based on checkbox
-            $checkbox.on('change', function() {
-                var isChecked = this.checked;
-                $activateBtn.prop('disabled', !isChecked);
-                if (isChecked) {
-                    $activateBtn.removeClass('disabled').css({
-                        'opacity': '1',
-                        'cursor': 'pointer',
-                        'pointer-events': 'auto'
-                    });
-                } else {
-                    $activateBtn.addClass('disabled').css({
-                        'opacity': '0.6',
-                        'cursor': 'not-allowed',
-                        'pointer-events': 'none'
-                    });
-                }
-            });
-            
-            // Handle activate button click
-            $activateBtn.on('click', function(e) {
-                e.preventDefault();
-                e.stopPropagation();
-                
-                if (!$checkbox.is(':checked')) {
-                    alert('Please check the box to accept the Terms and Conditions.');
-                    return false;
-                }
-                
-                var $btn = $(this);
-                $btn.prop('disabled', true).text('Processing...');
-                
-                // Save acceptance via AJAX
-                var ajaxUrl = typeof heytrishaTermsAjax !== 'undefined' ? heytrishaTermsAjax.ajaxurl : '" . esc_url(admin_url('admin-ajax.php')) . "';
-                var nonce = typeof heytrishaTermsAjax !== 'undefined' ? heytrishaTermsAjax.nonce : '" . esc_attr(wp_create_nonce('heytrisha_accept_terms')) . "';
-                var settingsUrl = typeof heytrishaTermsAjax !== 'undefined' ? heytrishaTermsAjax.settingsUrl : '" . esc_url(admin_url('admin.php?page=heytrisha-chatbot-settings')) . "';
-                
-                $.ajax({
-                    url: ajaxUrl,
-                    type: 'POST',
-                    data: {
-                        action: 'heytrisha_accept_terms',
-                        nonce: nonce,
-                        accepted: 'true'
-                    },
-                    success: function(response) {
-                        if (response.success) {
-                            // Redirect to settings page
-                            window.location.href = settingsUrl;
-                        } else {
-                            $btn.prop('disabled', false).text('Activate Plugin');
-                            alert('Error: ' + (response.data && response.data.message ? response.data.message : 'Failed to save acceptance.'));
-                        }
-                    },
-                    error: function() {
-                        $btn.prop('disabled', false).text('Activate Plugin');
-                        alert('Error: Failed to communicate with server. Please try again.');
-                    }
-                });
-                
-                return false;
-            });
-        });
-    })(jQuery);
-    ";
-    wp_add_inline_script('jquery', $inline_script);
+    // Note: Terms page button logic is handled by inline <script> tag in the HTML below
+    // This avoids timing issues with wp_add_inline_script and jQuery loading order
     
     ?>
     <div class="wrap" style="max-width: 900px; margin: 20px auto;">
@@ -1098,10 +1016,75 @@ function heytrisha_render_terms_page() {
             
             <!-- Activate Button -->
             <div style="text-align: right; margin-top: 30px; padding-top: 30px; border-top: 1px solid #ddd;">
-                <button type="button" id="heytrisha-terms-activate-btn" class="button button-primary button-large" disabled style="font-size: 14px; padding: 10px 30px; height: auto; opacity: 0.6; cursor: not-allowed; pointer-events: none;">
+                <button type="button" id="heytrisha-terms-activate-btn" class="button button-primary button-large" disabled style="font-size: 14px; padding: 10px 30px; height: auto; opacity: 0.6; cursor: not-allowed;">
                     Activate Plugin
                 </button>
             </div>
+            
+            <!-- Terms page button logic (vanilla JS, no jQuery dependency) -->
+            <script type="text/javascript">
+            (function() {
+                'use strict';
+                var checkbox = document.getElementById('heytrisha-accept-terms-checkbox');
+                var activateBtn = document.getElementById('heytrisha-terms-activate-btn');
+
+                if (!checkbox || !activateBtn) return;
+
+                function updateBtn() {
+                    if (checkbox.checked) {
+                        activateBtn.disabled = false;
+                        activateBtn.removeAttribute('disabled');
+                        activateBtn.style.opacity = '1';
+                        activateBtn.style.cursor = 'pointer';
+                    } else {
+                        activateBtn.disabled = true;
+                        activateBtn.setAttribute('disabled', 'disabled');
+                        activateBtn.style.opacity = '0.6';
+                        activateBtn.style.cursor = 'not-allowed';
+                    }
+                }
+
+                updateBtn();
+                checkbox.addEventListener('change', updateBtn);
+                checkbox.addEventListener('click', function() { setTimeout(updateBtn, 10); });
+
+                activateBtn.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    if (!checkbox.checked || activateBtn.disabled) return;
+
+                    activateBtn.disabled = true;
+                    activateBtn.textContent = 'Processing...';
+
+                    var ajaxUrl = '<?php echo esc_url(admin_url('admin-ajax.php')); ?>';
+                    var nonce = '<?php echo esc_attr(wp_create_nonce('heytrisha_accept_terms')); ?>';
+                    var settingsUrl = '<?php echo esc_url(admin_url('admin.php?page=heytrisha-chatbot-settings')); ?>';
+
+                    var formData = new FormData();
+                    formData.append('action', 'heytrisha_accept_terms');
+                    formData.append('nonce', nonce);
+                    formData.append('accepted', 'true');
+
+                    fetch(ajaxUrl, { method: 'POST', body: formData })
+                        .then(function(r) { return r.json(); })
+                        .then(function(data) {
+                            if (data.success) {
+                                window.location.href = settingsUrl;
+                            } else {
+                                activateBtn.disabled = false;
+                                activateBtn.textContent = 'Activate Plugin';
+                                updateBtn();
+                                alert('Error: ' + (data.data && data.data.message ? data.data.message : 'Failed to save.'));
+                            }
+                        })
+                        .catch(function() {
+                            activateBtn.disabled = false;
+                            activateBtn.textContent = 'Activate Plugin';
+                            updateBtn();
+                            alert('Error: Failed to communicate with server.');
+                        });
+                });
+            })();
+            </script>
         </div>
     </div>
     <?php
@@ -1126,7 +1109,7 @@ function heytrisha_render_new_chat_page() {
     
     $chat_admin_js = HEYTRISHA_PLUGIN_DIR . 'assets/js/chat-admin.js';
     if (file_exists($chat_admin_js)) {
-        wp_enqueue_script('heytrisha-chat-admin-js', HEYTRISHA_PLUGIN_URL . 'assets/js/chat-admin.js', ['jquery'], HEYTRISHA_VERSION, true);
+        wp_enqueue_script('heytrisha-chat-admin-js', HEYTRISHA_PLUGIN_URL . 'assets/js/chat-admin.js', ['jquery', 'react', 'react-dom'], HEYTRISHA_VERSION, true);
         
         $plugin_url = HEYTRISHA_PLUGIN_URL;
         
@@ -1135,7 +1118,8 @@ function heytrisha_render_new_chat_page() {
             'ajaxurl' => admin_url('admin-ajax.php'), // ✅ Use admin-ajax.php for queries (secure, hidden endpoint)
             'chatId' => $chat_id,
             'restUrl' => rest_url('heytrisha/v1/'), // Keep for chat management (chats, messages)
-            'nonce' => wp_create_nonce('wp_rest')
+            'nonce' => wp_create_nonce('wp_rest'),
+            'chatbotNonce' => wp_create_nonce('heytrisha_chatbot') // ✅ Nonce for admin-ajax.php AJAX queries
         ]);
     }
     
@@ -1152,7 +1136,7 @@ function heytrisha_render_chats_page() {
     }
     
     wp_enqueue_style('heytrisha-chats-list-css', HEYTRISHA_PLUGIN_URL . 'assets/css/chats-list.css', [], HEYTRISHA_VERSION);
-    wp_enqueue_script('heytrisha-chats-list-js', HEYTRISHA_PLUGIN_URL . 'assets/js/chats-list.js', ['jquery'], HEYTRISHA_VERSION, true);
+    wp_enqueue_script('heytrisha-chats-list-js', HEYTRISHA_PLUGIN_URL . 'assets/js/chats-list.js', ['jquery', 'react', 'react-dom'], HEYTRISHA_VERSION, true);
     
     wp_localize_script('heytrisha-chats-list-js', 'heytrishaChatsConfig', [
         'restUrl' => rest_url('heytrisha/v1/'),
@@ -1173,7 +1157,7 @@ function heytrisha_render_archive_page() {
     }
     
     wp_enqueue_style('heytrisha-chats-list-css', HEYTRISHA_PLUGIN_URL . 'assets/css/chats-list.css', [], HEYTRISHA_VERSION);
-    wp_enqueue_script('heytrisha-chats-list-js', HEYTRISHA_PLUGIN_URL . 'assets/js/chats-list.js', ['jquery'], HEYTRISHA_VERSION, true);
+    wp_enqueue_script('heytrisha-chats-list-js', HEYTRISHA_PLUGIN_URL . 'assets/js/chats-list.js', ['jquery', 'react', 'react-dom'], HEYTRISHA_VERSION, true);
     
     wp_localize_script('heytrisha-chats-list-js', 'heytrishaChatsConfig', [
         'restUrl' => rest_url('heytrisha/v1/'),
@@ -2323,8 +2307,31 @@ function heytrisha_ajax_query_handler() {
                 }
             }
             
-            // Execute SQL query
+            // ✅ CRITICAL: Fix common WooCommerce column name mismatches
+            // wc_orders (HPOS) has `total_amount`, NOT `total_sales`
+            // wc_order_stats has `total_sales`, NOT `total_amount`
             global $wpdb;
+            $wc_orders_table = $wpdb->prefix . 'wc_orders';
+            $wc_order_stats_table = $wpdb->prefix . 'wc_order_stats';
+            
+            // If SQL references wc_orders but NOT wc_order_stats, fix total_sales → total_amount
+            if (strpos($sql, 'wc_orders') !== false && strpos($sql, 'wc_order_stats') === false) {
+                if (preg_match('/\btotal_sales\b/i', $sql)) {
+                    $sql = preg_replace('/\btotal_sales\b/i', 'total_amount', $sql);
+                    // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- Debug logging
+                    error_log('Hey Trisha: Fixed column name: total_sales → total_amount (wc_orders uses total_amount)');
+                }
+            }
+            // If SQL references wc_order_stats but NOT wc_orders, fix total_amount → total_sales
+            if (strpos($sql, 'wc_order_stats') !== false && !preg_match('/\bwc_orders\b(?!_)/i', $sql)) {
+                if (preg_match('/\btotal_amount\b/i', $sql)) {
+                    $sql = preg_replace('/\btotal_amount\b/i', 'total_sales', $sql);
+                    // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- Debug logging
+                    error_log('Hey Trisha: Fixed column name: total_amount → total_sales (wc_order_stats uses total_sales)');
+                }
+            }
+            
+            // Execute SQL query
             // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- Debug logging for SQL troubleshooting
             error_log('Hey Trisha: Executing SQL: ' . $sql);
             
@@ -2637,15 +2644,15 @@ function heytrisha_register_chat_rest_routes() {
         }
     }
     
-    // Ensure REST API handler is loaded
+    // Ensure REST API handler is loaded (optional — routes are registered inline below)
     if (!class_exists('HeyTrisha_REST_API')) {
         $rest_api_file = HEYTRISHA_PLUGIN_DIR . 'includes/class-heytrisha-rest-api.php';
         if (file_exists($rest_api_file)) {
             require_once $rest_api_file;
         } else {
             // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- Production error tracking
-            error_log('HeyTrisha: REST API class file not found: ' . $rest_api_file);
-            return; // Exit early if critical file is missing
+            error_log('HeyTrisha: REST API class file not found: ' . $rest_api_file . ' (non-fatal, routes registered inline)');
+            // Continue — routes are registered inline below, HeyTrisha_REST_API class is optional
         }
     }
     

@@ -1346,6 +1346,21 @@ document.addEventListener("DOMContentLoaded", function () {
 
     // CSS is now loaded from external file
 
-    ReactDOM.createRoot(chatbotRoot).render(React.createElement(Chatbot));
-    console.log("✅ React chatbot successfully rendered!");
+    // ✅ ReactDOM compatibility: use createRoot (React 18+) or fallback to render (React 17)
+    try {
+        if (typeof ReactDOM.createRoot === 'function') {
+            ReactDOM.createRoot(chatbotRoot).render(React.createElement(Chatbot));
+        } else {
+            ReactDOM.render(React.createElement(Chatbot), chatbotRoot);
+        }
+        console.log("✅ React chatbot successfully rendered!");
+    } catch (renderError) {
+        console.error("❌ Failed to render chatbot:", renderError);
+        try {
+            ReactDOM.render(React.createElement(Chatbot), chatbotRoot);
+            console.log("✅ React chatbot rendered with fallback method!");
+        } catch (fallbackError) {
+            console.error("❌ All render methods failed:", fallbackError);
+        }
+    }
 });

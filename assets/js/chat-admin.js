@@ -19,8 +19,10 @@ document.addEventListener("DOMContentLoaded", function () {
         // Load chats on mount
         React.useEffect(() => {
             loadChats();
-            if (chatId) {
-                loadChat(chatId);
+            // ✅ wp_localize_script sends 0 as string "0", which is truthy in JS
+            const parsedChatId = parseInt(chatId, 10);
+            if (parsedChatId > 0) {
+                loadChat(parsedChatId);
             }
         }, []);
 
@@ -37,8 +39,13 @@ document.addEventListener("DOMContentLoaded", function () {
                         'X-WP-Nonce': nonce
                     }
                 });
+                if (!response.ok) {
+                    console.error('Failed to load chats: HTTP', response.status);
+                    setChats([]);
+                    return;
+                }
                 const data = await response.json();
-                setChats(data || []);
+                setChats(Array.isArray(data) ? data : []);
             } catch (error) {
                 console.error('Failed to load chats:', error);
             }
@@ -46,6 +53,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
         // Load single chat with messages
         const loadChat = async (id) => {
+            if (!id || parseInt(id, 10) <= 0) return;
             try {
                 setIsLoading(true);
                 const response = await fetch(`${restUrl}chats/${id}`, {
@@ -53,6 +61,11 @@ document.addEventListener("DOMContentLoaded", function () {
                         'X-WP-Nonce': nonce
                     }
                 });
+                if (!response.ok) {
+                    console.error('Failed to load chat: HTTP', response.status);
+                    setIsLoading(false);
+                    return;
+                }
                 const chat = await response.json();
                 if (chat && !chat.code) {
                     setCurrentChat(chat);

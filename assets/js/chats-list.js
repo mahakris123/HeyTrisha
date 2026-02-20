@@ -21,8 +21,13 @@ document.addEventListener("DOMContentLoaded", function () {
                         'X-WP-Nonce': nonce
                     }
                 });
+                if (!response.ok) {
+                    console.error('Failed to load chats: HTTP', response.status);
+                    setChats([]);
+                    return;
+                }
                 const data = await response.json();
-                setChats(data || []);
+                setChats(Array.isArray(data) ? data : []);
             } catch (error) {
                 console.error('Failed to load chats:', error);
             } finally {
